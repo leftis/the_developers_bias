@@ -1,6 +1,7 @@
 # 001 Cost estimate before expensive agent actions
 
-Issue: none yet (needs owner's yes) · Track: Planned · Status: Shaping
+Issue: to create by owner · Track: Planned · Status: Building, T1 · Approved: owner, 2026-12-15, with all
+recommended answers
 
 ## Triage
 
@@ -61,11 +62,44 @@ Issue: none yet (needs owner's yes) · Track: Planned · Status: Shaping
 
 | # | Task | Files | Check | Demo |
 |---|---|---|---|---|
-| T1 | shared parser + report per turn, plan step, model, subagent | `scripts/transcripts.py`, `scripts/token_report.py`, `scripts/test_transcripts.py`, `scripts/fixtures/*.jsonl` | `python3 -m unittest discover scripts` | run on real session → table |
+| T1 | shared parser + report per turn, plan step, model, subagent | `scripts/transcripts.py`, `scripts/token_report.py`, `scripts/test_transcripts.py`, `scripts/fixtures/`, `CHANGELOG.md` | `python3 -m unittest discover scripts` | run on real session → table |
 | T2 | hook: history estimate, threshold, allow on error | `hooks/cost_estimate.py`, `hooks/test_cost_estimate.py` | `python3 -m unittest discover hooks` | pipe sample hook JSON → decision printed |
 | T3 | install hook, docs | `settings/settings.json`, `FRAMEWORK.md`, `README.md`, `CHANGELOG.md` | `merge_settings.py` on temp copy: hook added, other keys kept | real session: start subagent → prompt with estimate |
 
+T2 not Ready: 2 `[to verify]` left in Design (hook input field names, "ask" in desktop app). Small real
+test first.
+
 Order: T1 → T2 → T3. Fixtures synthetic: no real transcript text (public repo).
+
+## T1 details
+
+`scripts/transcripts.py`: parser, no printing, Python stdlib only. T2 reuses it.
+
+- `WEIGHTS = {"fresh": 1.0, "write_1h": 2.0, "write_5m": 1.25, "read": 0.1, "out": 5.0}`
+- `read_entries(path)` → list of dicts, one per line; invalid JSON line skipped.
+- `api_calls(entries)` → list of dicts in file order: `id`, `model`, `fresh`, `write_1h`, `write_5m`,
+  `read`, `out`, `thinking`, `context` (fresh + writes + read), `units` (weighted sum).
+  - One per `message.id`. Repeated id → keep usage with largest `output_tokens`.
+  - No `cache_creation` object → `cache_creation_input_tokens` counts as `write_5m`.
+  - Model `<synthetic>` (messages made by app, no API call) skipped.
+- `subagents(session_path)` → list of dicts: `description`, `agent_type`, `calls`. Source:
+  `<session path without .jsonl>/subagents/*.jsonl` + `<same name>.meta.json` (keys `description`,
+  `agentType`). No folder → empty list. No meta file → file name + `?`.
+
+`scripts/token_report.py [session.jsonl]`: no argument → newest `~/.claude/projects/*/*.jsonl`.
+
+- Prints 4 Markdown tables: per turn + plan step; subagents; totals by model + total row; 6 largest tool
+  results. Columns: calls, fresh in, cache write, cache read, output (thinking), weight %.
+- `group_by_step(entries)` → ordered list of dicts: `turn`, `step`, `calls`, `tools` (Counter).
+  - Step = step in progress when call was made, from `mcp__ccd_turn__update_plan` inputs: `items` (status
+    `in_progress`), `advance`, `start` (counted from 1). No plan yet → `(before plan)`.
+  - Turn = user entry with text and without `tool_result`. Counts only if an API call came since last turn.
+- Tool result size = characters // 4.
+- Missing file or no API calls → 1 line on stderr, exit 1.
+
+Tests first (`unittest`, synthetic fixtures): repeated id; 1h vs 5m writes; no `cache_creation`;
+`<synthetic>`; invalid line; step after `items`, `advance`, `start`; split user message = 1 turn; subagent
+with + without meta; exit 1 on empty file.
 
 ## Out of scope
 
@@ -88,12 +122,12 @@ Order: T1 → T2 → T3. Fixtures synthetic: no real transcript text (public rep
 
 | Question | Recommended answer | Decided |
 |---|---|---|
-| Ask threshold | 200k units ≈ 4 tool calls at 280k context | |
-| Show estimate below threshold | no, silent | |
-| Units in prompt | units + "≈ N tool calls here"; no dollars | |
-| Fork estimate | history median (fork Opus 1,661k) | |
-| Tool name in older versions (`Task`) | match `Agent` and `Task` | |
-| GitHub issue for this plan | yes, after plan OK | |
+| Ask threshold | 200k units ≈ 4 tool calls at 280k context | yes, 2026-12-15 |
+| Show estimate below threshold | no, silent | yes, 2026-12-15 |
+| Units in prompt | units + "≈ N tool calls here"; no dollars | yes, 2026-12-15 |
+| Fork estimate | history median (fork Opus 1,661k) | yes, 2026-12-15 |
+| Tool name in older versions (`Task`) | match `Agent` and `Task` | yes, 2026-12-15 |
+| GitHub issue for this plan | yes, after plan OK | yes, 2026-12-15 |
 
 ## Regression risks
 
@@ -102,3 +136,7 @@ Order: T1 → T2 → T3. Fixtures synthetic: no real transcript text (public rep
 | hook slows or blocks every subagent | allow on error; remove hook entry from `~/.claude/settings.json` |
 | too many prompts | raise threshold |
 | format change → no estimates | allow, "no estimate" |
+
+## Progress
+
+Newest first. One entry per build session: did, check + result, learned, next session should know.
