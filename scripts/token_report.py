@@ -15,6 +15,7 @@ from transcripts import api_calls, read_entries, subagents
 PROJECTS = pathlib.Path.home() / ".claude" / "projects"
 PLAN_TOOL = "mcp__ccd_turn__update_plan"
 BEFORE_PLAN = "(before plan)"
+NO_STEP = "(no step in progress)"
 CHARS_PER_TOKEN = 4  # rough size of one token in text
 COLUMNS = ["calls", "fresh in", "cache write", "cache read", "output (thinking)", "weight %"]
 
@@ -35,8 +36,12 @@ def _chars(content):
 
 
 def _step(plan, current):
-    if current is None or not 0 <= current < len(plan):
+    """Label of the step in progress. BEFORE_PLAN while no plan exists; NO_STEP when a plan exists
+    but no step is in progress (all done, or none started)."""
+    if not plan:
         return BEFORE_PLAN
+    if current is None or not 0 <= current < len(plan):
+        return NO_STEP
     return f"{current + 1}. {plan[current]}"
 
 
@@ -57,8 +62,9 @@ def _walk(entries, calls):
     """Yields (entry, turn, step) for every user line and every line of an API call (id in `calls`).
 
     Step = plan step in progress when the call was made, from the update_plan calls: `items` (the
-    step with status in_progress), `advance`, `start` (counted from 1). All lines of one call get
-    the turn and step of its first line: a plan update inside a reply changes only later calls.
+    step with status in_progress), `advance`, `start` (counted from 1); _step gives the label when
+    there is no plan or no step in progress. All lines of one call get the turn and step of its
+    first line: a plan update inside a reply changes only later calls.
     Turn = user line with text and no tool result, counted only if an API call came since the last
     turn, so one message split over several lines is one turn.
     """

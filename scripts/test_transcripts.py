@@ -36,6 +36,17 @@ def write(directory, name, *lines):
     return path
 
 
+def reply(mid, *blocks):
+    """An assistant entry: one API call with the given content blocks."""
+    usage = {"input_tokens": 1, "output_tokens": 1}
+    return {"type": "assistant", "message": {"id": mid, "model": "m", "content": list(blocks), "usage": usage}}
+
+
+def plan_call(tool_use_id, **args):
+    """A tool_use block that calls update_plan with `args`."""
+    return {"type": "tool_use", "id": tool_use_id, "name": "mcp__ccd_turn__update_plan", "input": args}
+
+
 class ReadEntriesTest(unittest.TestCase):
     def test_skips_invalid_blank_and_non_object_lines(self):
         entries = transcripts.read_entries(CALLS)
@@ -184,6 +195,26 @@ class GroupByStepTest(unittest.TestCase):
             {}])
 
 
+class NoStepInProgressTest(unittest.TestCase):
+    """A plan exists but no step is in progress: the step is `(no step in progress)`, not `(before plan)`."""
+
+    def steps(self, *entries):
+        groups = token_report.group_by_step(list(entries))
+        return {call["id"]: group["step"] for group in groups for call in group["calls"]}
+
+    def test_after_advance_past_the_last_step(self):
+        steps = self.steps(
+            reply("m1", plan_call("t1", items=[{"content": "A", "status": "in_progress"}])),
+            reply("m2", plan_call("t2", advance=True)),
+            reply("m3"))
+        self.assertEqual(steps, {"m1": "(before plan)", "m2": "1. A", "m3": "(no step in progress)"})
+
+    def test_after_items_without_a_step_in_progress(self):
+        items = [{"content": "A", "status": "completed"}, {"content": "B", "status": "pending"}]
+        steps = self.steps(reply("m1", plan_call("t1", items=items)), reply("m2"))
+        self.assertEqual(steps, {"m1": "(before plan)", "m2": "(no step in progress)"})
+
+
 class LargestResultsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -235,14 +266,9 @@ class ReportTest(unittest.TestCase):
             self.assertIn(row, lines)
 
     def test_pipe_in_a_step_name_does_not_break_the_table(self):
-        def line(mid, content):
-            usage = {"input_tokens": 1, "output_tokens": 1}
-            return json.dumps({"type": "assistant", "message": {"id": mid, "model": "m", "content": content,
-                                                                "usage": usage}})
-        plan = [{"type": "tool_use", "id": "t1", "name": "mcp__ccd_turn__update_plan",
-                 "input": {"items": [{"content": "a|b", "status": "in_progress"}]}}]
+        plan = plan_call("t1", items=[{"content": "a|b", "status": "in_progress"}])
         with tempfile.TemporaryDirectory() as tmp:
-            path = write(tmp, "s.jsonl", line("m1", plan), line("m2", []))
+            path = write(tmp, "s.jsonl", json.dumps(reply("m1", plan)), json.dumps(reply("m2")))
             code, out, _ = self.run_report(str(path))
         self.assertEqual(code, 0)
         self.assertIn("| 0 | 1. a\\|b | 1 |", out)

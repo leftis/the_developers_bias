@@ -92,7 +92,9 @@ Order: T1 → T2 → T3. Fixtures synthetic: no real transcript text (public rep
   results. Columns: calls, fresh in, cache write, cache read, output (thinking), weight %.
 - `group_by_step(entries)` → ordered list of dicts: `turn`, `step`, `calls`, `tools` (Counter).
   - Step = step in progress when call was made, from `mcp__ccd_turn__update_plan` inputs: `items` (status
-    `in_progress`), `advance`, `start` (counted from 1). No plan yet → `(before plan)`.
+    `in_progress`), `advance`, `start` (counted from 1). `(before plan)` only while no plan exists. Plan
+    exists, no step in progress (`advance` past the last step, `items` without `in_progress`) →
+    `(no step in progress)` (decided 2026-12-15).
   - Turn = user entry with text and without `tool_result`. Counts only if an API call came since last turn.
 - Tool result size = characters // 4.
 - Missing file or no API calls → 1 line on stderr, exit 1.
@@ -144,19 +146,19 @@ Newest first. One entry per build session: did, check + result, learned, next se
 ### 2026-12-15, T1: reader + report (branch `claude/cost-hook-t1-token-report-cb50db`)
 
 - Did: `scripts/transcripts.py` (`WEIGHTS`, `read_entries`, `api_calls`, `subagents`) and
-  `scripts/token_report.py` (`group_by_step`, `largest_results`, 4 tables), synthetic fixtures, 40 tests.
+  `scripts/token_report.py` (`group_by_step`, `largest_results`, 4 tables), synthetic fixtures, 42 tests.
   Choices the plan left open: `calls` in a `group_by_step` group = list of `api_calls` dicts; message
   without `id` skipped; no meta file -> `description` = file name without `.jsonl`, `agent_type` = `?`.
-- Check: `python3 -m unittest discover scripts` 40 ok; `python3 scripts/check.py` ok; 34 deliberate
+  Review follow-up: label `(no step in progress)`, `__pycache__/` in `.gitignore`.
+- Check: `python3 -m unittest discover scripts` 42 ok; `python3 scripts/check.py` ok; 37 deliberate
   code breaks (one at a time), each fails at least 1 test. Real session (main + 1 subagent, 73 calls):
   all number columns and weight % equal to the prototype.
 - Differs from prototype: `<synthetic>` and invalid lines skipped (none in that session); a tool
   after `update_plan` in the same reply stays in the reply's step (19 of 30 rows, 2 of 6 results);
-  subagent table shows agent type, not tool count; total weight prints `100.0`.
+  subagent table shows agent type, not tool count; total weight prints `100.0`; a plan with no step
+  in progress gets `(no step in progress)`, not `(before plan)`.
 - Learned: over 188 sessions, no read error; 72 `<synthetic>` lines (43 sessions, all 0 tokens); no
   invalid line, no line without `cache_creation`, no id with differing output: those rules guard
   formats not in use now. 19 of 148 subagent runs have no `.meta.json` (T2 must handle `?`). Meta also
   holds `model`, `toolUseId`, `finished`. `update_plan` also sends `done` (ignored).
-- Open: calls after the last plan step print as `(before plan)`, as in the prototype (4.6% of calls,
-  4.0% of units over all sessions). Owner decides: keep, or a new label.
-- Next, T2: add `scripts/` to `sys.path`. `.gitignore` has no `__pycache__/`; not changed here.
+- Next, T2: add `scripts/` to `sys.path`.
