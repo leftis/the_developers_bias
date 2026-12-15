@@ -140,3 +140,23 @@ with + without meta; exit 1 on empty file.
 ## Progress
 
 Newest first. One entry per build session: did, check + result, learned, next session should know.
+
+### 2026-12-15, T1: reader + report (branch `claude/cost-hook-t1-token-report-cb50db`)
+
+- Did: `scripts/transcripts.py` (`WEIGHTS`, `read_entries`, `api_calls`, `subagents`) and
+  `scripts/token_report.py` (`group_by_step`, `largest_results`, 4 tables), synthetic fixtures, 40 tests.
+  Choices the plan left open: `calls` in a `group_by_step` group = list of `api_calls` dicts; message
+  without `id` skipped; no meta file -> `description` = file name without `.jsonl`, `agent_type` = `?`.
+- Check: `python3 -m unittest discover scripts` 40 ok; `python3 scripts/check.py` ok; 34 deliberate
+  code breaks (one at a time), each fails at least 1 test. Real session (main + 1 subagent, 73 calls):
+  all number columns and weight % equal to the prototype.
+- Differs from prototype: `<synthetic>` and invalid lines skipped (none in that session); a tool
+  after `update_plan` in the same reply stays in the reply's step (19 of 30 rows, 2 of 6 results);
+  subagent table shows agent type, not tool count; total weight prints `100.0`.
+- Learned: over 188 sessions, no read error; 72 `<synthetic>` lines (43 sessions, all 0 tokens); no
+  invalid line, no line without `cache_creation`, no id with differing output: those rules guard
+  formats not in use now. 19 of 148 subagent runs have no `.meta.json` (T2 must handle `?`). Meta also
+  holds `model`, `toolUseId`, `finished`. `update_plan` also sends `done` (ignored).
+- Open: calls after the last plan step print as `(before plan)`, as in the prototype (4.6% of calls,
+  4.0% of units over all sessions). Owner decides: keep, or a new label.
+- Next, T2: add `scripts/` to `sys.path`. `.gitignore` has no `__pycache__/`; not changed here.

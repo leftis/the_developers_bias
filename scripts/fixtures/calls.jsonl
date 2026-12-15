@@ -1,0 +1,13 @@
+{"type": "custom-title", "customTitle": "fixture"}
+{"type": "user", "message": {"role": "user", "content": "hello"}}
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-big", "content": [{"type": "thinking", "thinking": "t"}], "usage": {"input_tokens": 5, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000, "output_tokens": 8, "cache_creation": {"ephemeral_1h_input_tokens": 100, "ephemeral_5m_input_tokens": 0}}, "id": "msg_repeat"}}
+not json at all
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-big", "content": [{"type": "text", "text": "a"}], "usage": {"input_tokens": 5, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000, "output_tokens": 120, "cache_creation": {"ephemeral_1h_input_tokens": 100, "ephemeral_5m_input_tokens": 0}, "output_tokens_details": {"thinking_tokens": 70}}, "id": "msg_repeat"}}
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-big", "content": [{"type": "text", "text": "b"}], "usage": {"input_tokens": 2, "cache_creation_input_tokens": 340, "cache_read_input_tokens": 2000, "output_tokens": 50, "cache_creation": {"ephemeral_1h_input_tokens": 300, "ephemeral_5m_input_tokens": 40}}, "id": "msg_cache_mix"}}
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-big", "content": [{"type": "tool_use", "id": "tu_x", "name": "Read", "input": {}}], "usage": {"input_tokens": 5, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000, "output_tokens": 90, "cache_creation": {"ephemeral_1h_input_tokens": 100, "ephemeral_5m_input_tokens": 0}, "output_tokens_details": {"thinking_tokens": 40}}, "id": "msg_repeat"}}
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "<synthetic>", "content": [{"type": "text", "text": "made by the app"}], "usage": {"input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 0, "cache_creation": {"ephemeral_1h_input_tokens": 0, "ephemeral_5m_input_tokens": 0}, "output_tokens_details": {"thinking_tokens": 0}}, "id": "msg_synth"}}
+
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-small", "content": [{"type": "text", "text": "c"}], "usage": {"input_tokens": 1, "cache_creation_input_tokens": 80, "cache_read_input_tokens": 400, "output_tokens": 10}, "id": "msg_old_format"}}
+[1, 2, 3]
+{"type": "assistant", "message": {"type": "message", "role": "assistant", "model": "model-big", "content": [{"type": "text", "text": "no id"}], "usage": {"input_tokens": 9, "output_tokens": 9}}}
+{"type": "assistant", "message": {"id": "msg_cut", "model": "model-big", "usage": {"input_toke

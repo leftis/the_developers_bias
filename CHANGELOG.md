@@ -4,6 +4,11 @@ Newest first. Tag each release `vYYYY.MM.DD` so a machine can install a known ve
 
 ## [Unreleased]
 
+- `scripts/transcripts.py` + `scripts/token_report.py`: new. Reader for Claude Code session
+  transcripts (one API call per `message.id`; tokens weighted: fresh 1, 5-minute cache write 1.25,
+  1-hour cache write 2, cache read 0.1, output 5) and a report per turn, plan step, subagent and
+  model. Run: `python3 scripts/token_report.py [session.jsonl]`. Why: token spend was visible only
+  after the session. The cost-estimate hook (`.ai/features/001-cost-estimate-hook`, T2) reuses the reader.
 - `core/working-with-me.md`: new "Be practical" section. Size asks (image files, specs) to what
   the page uses, give simple instructions, keep changes small. Why: an agent asked a client for
   3840 px banners where 2400 px was enough, and clients see these asks.
