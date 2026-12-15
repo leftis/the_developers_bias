@@ -3,6 +3,37 @@
 Issue: to create by owner · Track: Planned · Status: Building, T1 · Approved: owner, 2026-12-15, with all
 recommended answers
 
+## Change, 2026-12-15: new target for T2 (owner's OK)
+
+Before: T2 = question before each subagent. Now: T2 = warning before owner's message is sent, when context
+is big or cache is gone.
+
+Why: all transcripts, 2026-09-15 to 2026-12-15, each API call counted once (174 main sessions, 137 subagent
+runs):
+
+| What | Share of all units |
+|---|---:|
+| re-read context from cache | 65% |
+| context written again after pause over 60 min | 8% |
+| subagents | 7% |
+| new text | 7% |
+| output: text + tool calls | 5% |
+| output: thinking | 4% |
+| context written again, other reasons | 3% |
+| session start | 2% |
+
+- Calls with context over 400k = 30% of calls, 50% of main-session units.
+- First call after pause over 60 min: 135 times, median 510k units. First call of new session: median 113k.
+- Re-reading only the part of context above 200k = 29% of all units.
+- One-call formula: median error 7%, 96% within ±50% (25,883 calls).
+- Subagent estimate from history: typical error factor 1.53 (100 runs). Task text, prompt size or project
+  added no clear gain.
+- Continued sessions copy earlier calls into a new file (4,247 calls). Sum over files -> count each
+  `message.id` once.
+
+Sections below still describe old T2. Rewritten after display test (how desktop app shows a
+`UserPromptSubmit` message).
+
 ## Triage
 
 | | Score | Why |
