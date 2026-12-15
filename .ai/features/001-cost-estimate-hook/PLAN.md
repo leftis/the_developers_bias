@@ -222,6 +222,30 @@ yes, owner creates it.
 
 Newest first. One entry per build session: did, check + result, learned, next session should know.
 
+### 2026-12-15, T2: warning logic (branch `claude/gallant-grothendieck-90af7e`)
+
+- Did: `hooks/cost_warning.py` (`human_text`, `decide`, `run`, `main`; 112 non-blank lines) and
+  `hooks/test_cost_warning.py` (36 tests; synthetic entries; temp `HOME`). Tests first: import error
+  before the code existed.
+- Base fixed first: worktree was on `main`, without T1 and the plan. Fast-forward to `84a0a05`
+  (T1 + T2 plan). No T1 file changed.
+- Check + result: `discover hooks` 36 ok; `discover scripts` 42 ok; `scripts/check.py` ok. 10 planted
+  bugs, one at a time: all caught by hook tests. Real data: biggest of 198 transcripts (32.4 MB, 737
+  calls, last context 975k). Pause 2 h 10 min -> stop once; same input -> None. Pause 1 min -> text.
+  Full stdin run 0.180 s. Empty stdin, broken JSON, missing transcript: no output, exit 0.
+- Choices the plan left open:
+  - Parser from `scripts/` (repo) or next to the hook (installed copy, via `sys.path[0]`). Import
+    fails -> silent.
+  - App message -> return before reading transcript or state. Background results never use up the
+    text step.
+  - `run()` raises on error (state not writable). `main()` catches all. No state, no stop.
+  - Stop text always says 2 or more new sessions with current constants (stop needs context over
+    150k). `1 new session` appears only if `NEW_SESSION_UNITS` changes.
+  - State: one file per session, written on each owner message, also with no call yet.
+- Next, T3: installer copies `cost_warning.py` and `transcripts.py` to `~/.claude/cost-warning/`.
+  The hook creates `state/` on its first run. Not verified: desktop app run (needs T3); real
+  `~/.claude/` (not written; tests use temp `HOME`).
+
 ### 2026-12-15, T1: reader + report (branch `claude/cost-hook-t1-token-report-cb50db`)
 
 - Did: `scripts/transcripts.py` (`WEIGHTS`, `read_entries`, `api_calls`, `subagents`) and

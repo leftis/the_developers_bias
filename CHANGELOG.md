@@ -4,6 +4,10 @@ Newest first. Tag each release `vYYYY.MM.DD` so a machine can install a known ve
 
 ## [Unreleased]
 
+- `hooks/cost_warning.py` + `hooks/test_cost_warning.py`: new, not installed yet (T3). Hook for
+  `UserPromptSubmit`. Pause over 60 min and context over 150k -> message stopped once, owner's text
+  kept in the reason. Context 400k or more -> text, again at each further 100k; message not stopped.
+  Why: show the cost of a resend before it is sent. Any error -> silent, message goes through.
 - `scripts/transcripts.py` + `scripts/token_report.py`: new. Reader for Claude Code session
   transcripts (one API call per `message.id`; tokens weighted: fresh 1, 5-minute cache write 1.25,
   1-hour cache write 2, cache read 0.1, output 5) and a report per turn, plan step, subagent and
